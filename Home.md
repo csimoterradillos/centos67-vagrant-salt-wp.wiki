@@ -1,0 +1,84 @@
+# Estado del desarrollo centos67-vagrant-salt-wp
+
+## Modificaciones 19/06/2016
+
+1. Desaparece add_epel_repo.sls
+La imagen Vagrant original ya tiene instalado el repositorio EPEL
+
+2. Modificación en mysql-formula
+En la fase de validación de SLS, siempre da este error:
+
+Rendering SLS 'base:mysql.server' failed: Conflicting ID 'mysql_delete_anonymous_user_localhost.localdomain'
+
+En diferentes foros, errores de este estilo generalmente se suelen asociar a bugs en el diseño del fichero de estado.
+Localizo esta entrada mysql_delete_anonymous en el fichero server.sls, concretamente asociado a un párrafo que parece
+estar pensado para la configuracion en servidores Debian de mysql (en fic. original lineas 16-61):
+
+
+`{% if mysql_root_password %}`
+`{% if os_family == 'Debian' %}`
+`mysql_debconf_utils:`
+  `pkg.installed:`
+    `- name: {{ mysql.debconf_utils }}`
+
+`mysql_debconf:`
+  `debconf.set:`
+    `- name: {{ mysql.server }}`
+    `- data:`
+        `'{{ mysql.server }}/root_password': {'type': 'password', 'value': '{{ mysql_root_password }}'}`
+        `'{{ mysql.server }}/root_password_again': {'type': 'password', 'value': '{{ mysql_root_password }}'}`
+        `'{{ mysql.server }}/start_on_boot': {'type': 'boolean', 'value': 'true'}`
+    `- require_in:`
+      `- pkg: {{ mysql.server }}`
+    `- require:`
+      `- pkg: mysql_debconf_utils`
+`{% elif os_family == 'RedHat' or 'Suse' %}`
+`mysql_root_password:`
+  `cmd.run:`
+    `- name: mysqladmin --user {{ mysql_root_user }} password '{{ mysql_root_password|replace("'", "'\"'\"'") }}'`
+    `- unless: mysql --user {{ mysql_root_user }} --password='{{ mysql_root_password|replace("'", "'\"'\"'") }}' --execute="SELECT 1;"`
+    `- require:`
+      `- service: mysqld`
+
+`{% for host in ['localhost', 'localhost.localdomain', salt['grains.get']('fqdn')] %}`
+`mysql_delete_anonymous_user_{{ host }}:`
+  `mysql_user:`
+    `- absent`
+    `- host: {{ host or "''" }}`
+    `- name: ''`
+    `- connection_host: '{{ mysql_host }}'`
+    `- connection_user: '{{ mysql_salt_user }}'`
+    `{% if mysql_salt_password %}`
+    `- connection_pass: '{{ mysql_salt_password }}'`
+    `{% endif %}`
+    `- connection_charset: utf8`
+    `- require:`
+      `- service: mysqld`
+      `- pkg: mysql_python`
+      `{%- if (mysql_salt_user == mysql_root_user) and mysql_root_password %}`
+      `- cmd: mysql_root_password`
+      `{%- endif %}`
+`{% endfor %}`
+`{% endif %}`
+`{% endif %}`
+
+Opto por eliminarlas, ya que no las vamos a utilizar al ser nuestro servidor destino un CentOS.
+
+3. Modificación en top.sls
+Decido, para las formulas apache y mysql utilizar sólo los modulos que presumiblemente vayamos a utilizar, para evitar en la medida de lo posible errores como el expuesto en el apartado anterior.
+
+4. Modificaciones menores en ficheros sls.
+Generalmente por introducción indebida de tabuladores o aplicar un mal formato al fichero de estado.
+
+5. Modificación en la máquina Vagrant de origen
+No aparece reflejado en el repositorio git, ya que se descarga esta imagen al ejecutar el aprovisionamiento Vagrant. He tenido que instalar un paquete RPM a mano python-psutil, ya que sin él, Vagrant fallaba en la ejecución del aprovisionamiento salt. Se producen varios mensajes en consola alusivos a la falta del paquete aludido, parece que lo necesita la función salt-call.
+En principio no afecta al desarrollo del entorno, ya que Vagrant no "machaca" todas las veces la imagen Vagrant de ejecución, una vez se ha instalado por primera vez. Pero, es evidente que este tipo de detalles hay que tenerlos en cuenta -a priori- del desarrollo del entorno de aprovisionamiento salt, teniendo una "biblioteca" de cajas Vagrant que ya estén especialmente pre-adaptadas: por ejemplo, con la instalación adecuada de ciertos paquetes RPM e incluso repositorios que se sepa a priori que siempre se van a utilizar -EPEL- o incluso -mysql-community-, dejando el aprovisionamiento, quizás para configuraciones que puedan variar entre instalaciones.
+
+6.-Corrección en repositorio en directorio saltstack/formulas
+Cada una de estas "fórmulas" se descargaba de un repositorio git remoto, con lo que era difícil ponerlos bajo el control de mi repositorio. De hecho, aparecían como directorios inaccesibles en el repositorio remoto. Cuando he tenido que modificar el fichero server.sls, no he podido subir las modificaciones al repositorio remoto.
+En este punto, he reestructurado el repositorio local:
+He borrado los ficheros de control git de cada directorio.
+He forzado el borrado de la referencia a los directorios en mi repositorio local.
+He vuelto a añadir los directorios bajo saltstack/formulas
+He hecho un commit y un push, dejándose ver en el repositorio remoto las carpetas y los ficheros correspondientes.
+
