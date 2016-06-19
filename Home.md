@@ -84,4 +84,10 @@ He vuelto a añadir los directorios bajo saltstack/formulas
 He hecho un commit y un push, dejándose ver en el repositorio remoto las carpetas y los ficheros correspondientes.
 
 
-***
+* **Corrección en Vagrantfile.**
+
+Se incluye una referencia explícita para crear una ruta por defecto desde la red NAT local (establecida en 10.0.2.0/24), que permita a la nueva máquina virtual tener salida hacia Internet y hacer posible la descarga de ficheros, como por ejemplo desde wordpress.org para la instalación de este framework, o los paquetes RPM de instalación de MySQL.
+
+* **add_mysql_community.repo.sls**
+
+Se modifica el nombre del repositorio, originariamente mysql.repo, modificado a mysql. Se comprueba que al instalar el repositorio, el fichero resultante en /etc/yum.repos.d es mysql.repo.repo.
