@@ -91,3 +91,8 @@ Se incluye una referencia explícita para crear una ruta por defecto desde la re
 * **add_mysql_community.repo.sls**
 
 Se modifica el nombre del repositorio, originariamente mysql.repo, modificado a mysql. Se comprueba que al instalar el repositorio, el fichero resultante en /etc/yum.repos.d es mysql.repo.repo.
+
+* **Referencias a repositorio local config_files.**
+
+Se modifican todas las referencias a repositorio local config_files, que previamente se indicaban como salt://config_files/<directorio>/<fichero>, para pasar a denominarse salt://<directorio>/<fichero>. 
+Los ficheros implicados son: add_mysql_community.repo.sls, phpmyadmin.sls y wordpress.sls.
