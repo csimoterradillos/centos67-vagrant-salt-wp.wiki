@@ -2,17 +2,17 @@
 
 ## Modificaciones 19/06/2016
 
-1. Desaparece add_epel_repo.sls
+* Desaparece add_epel_repo.sls
 La imagen Vagrant original ya tiene instalado el repositorio EPEL
 
-2. Modificación en mysql-formula
+* Modificación en mysql-formula
 En la fase de validación de SLS, siempre da este error:
 
 Rendering SLS 'base:mysql.server' failed: Conflicting ID 'mysql_delete_anonymous_user_localhost.localdomain'
 
 En diferentes foros, errores de este estilo generalmente se suelen asociar a bugs en el diseño del fichero de estado.
 Localizo esta entrada mysql_delete_anonymous en el fichero server.sls, concretamente asociado a un párrafo que parece
-estar pensado para la configuracion en servidores Debian de mysql (en fic. original lineas 16-61):
+estar pensado para la configuracion en servidores Debian de mysql (en fic. original lineas 16-61), por lo que opto por eliminarlas:
 
 
 `{% if mysql_root_password %}`
@@ -62,15 +62,14 @@ estar pensado para la configuracion en servidores Debian de mysql (en fic. origi
 `{% endif %}`
 `{% endif %}`
 
-Opto por eliminarlas, ya que no las vamos a utilizar al ser nuestro servidor destino un CentOS.
 
-3. Modificación en top.sls
+* Modificación en top.sls
 Decido, para las formulas apache y mysql utilizar sólo los modulos que presumiblemente vayamos a utilizar, para evitar en la medida de lo posible errores como el expuesto en el apartado anterior.
 
-4. Modificaciones menores en ficheros sls.
+* Modificaciones menores en ficheros sls.
 Generalmente por introducción indebida de tabuladores o aplicar un mal formato al fichero de estado.
 
-5. Modificación en la máquina Vagrant de origen
+* Modificación en la máquina Vagrant de origen
 No aparece reflejado en el repositorio git, ya que se descarga esta imagen al ejecutar el aprovisionamiento Vagrant. He tenido que instalar un paquete RPM a mano python-psutil, ya que sin él, Vagrant fallaba en la ejecución del aprovisionamiento salt. Se producen varios mensajes en consola alusivos a la falta del paquete aludido, parece que lo necesita la función salt-call.
 En principio no afecta al desarrollo del entorno, ya que Vagrant no "machaca" todas las veces la imagen Vagrant de ejecución, una vez se ha instalado por primera vez. Pero, es evidente que este tipo de detalles hay que tenerlos en cuenta -a priori- del desarrollo del entorno de aprovisionamiento salt, teniendo una "biblioteca" de cajas Vagrant que ya estén especialmente pre-adaptadas: por ejemplo, con la instalación adecuada de ciertos paquetes RPM e incluso repositorios que se sepa a priori que siempre se van a utilizar -EPEL- o incluso -mysql-community-, dejando el aprovisionamiento, quizás para configuraciones que puedan variar entre instalaciones.
 
