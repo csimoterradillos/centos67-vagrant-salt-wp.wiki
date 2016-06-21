@@ -7,8 +7,6 @@
 La imagen Vagrant original ya tiene instalado el repositorio EPEL
 
 * **Modificación en mysql-formula.** 
-***
-
 
 En la fase de validación de SLS, siempre da este error:
 Rendering SLS 'base:mysql.server' failed: Conflicting ID 'mysql_delete_anonymous_user_localhost.localdomain'
@@ -96,3 +94,43 @@ Se modifica el nombre del repositorio, originariamente mysql.repo, modificado a 
 
 Se modifican todas las referencias a repositorio local config_files, que previamente se indicaban como salt://config_files/<directorio>/<fichero>, para pasar a denominarse salt://<directorio>/<fichero>. 
 Los ficheros implicados son: add_mysql_community.repo.sls, phpmyadmin.sls y wordpress.sls.
+
+
+## Estado a 21/06/2016
+
+* **Modificaciones en la formula mysql.**
+
+Se tocan tres ficheros: config.sls, server.sls y el fichero pillar mysql.sls.
+Cada vez resulta más evidente que esta fórmula no se adapta correctamente a la instalación de mysql-community, teniendo que eliminar líneas de código que no van a funcionar bajo CentOS, tampoco detecta adecuadamente la instalación de los paquetes principales, que sirve como condicionante para que no se ejecuten otros estados incluídos en dicha fórmula. 
+El fichero pillar mysql.sls se debe editar para incluir la etiqueta lookup, que incluye el valor que de ciertas variables, utilizadas en la fórmula, tales como, como se llama el servicio que soporta MySQL, el nombre de los paquetes de instalación, etc. En teoría, se ejecutan todos los estados asociados correctamente, pero, por el momento no es capaz de configurar el usuario sqladmin en la BBDD.
+
+
+* **Modificaciones para phpMyAdmin.conf**
+
+La versión anterior de este fichero llevaba directivas Apache de la versión 2.4, cuando CentOS6 instala todavía por defecto Apache 2.2. He adaptado las directivas de acceso "Permit" por las tradicionales Allow, tanto para permitir que cualquier cliente pueda acceder al formulario de entrada, como para restringir el uso del formulario de Administración -setup- a los clientes que están dentro de la misma red que nuestro servidor virtual `10.0.2.0/24`, como para clientes locales `localhost`.
+
+
+* **Modificaciones en pillar user.cfg**
+
+
+* **Creación del nuevo fichero de estado users.sls**
+
+
+* **Cración del nuevo fichero de estado sudoers. Modificaciones para sudoers.cfg**
+
+Principalmente fijo los default a !requiretty para habilitar el uso de scripts remotos vía SSH, sin tener que establecer una nueva tty, y la configuración del grupo wheel, para posiblitar que cualquier usuario asociado a dicho grupo, pueda utilizar comandos privilegiados sin que le pida password -otra vez para facilitar sobre todo, el funcionamiento de scripts  con usuarios distintos de root-.
+
+* **Paquetes RPM entorno python necesarios para que funcione el entorno Salt.**
+
+He reiniciado el proceso de la creación de la máquina virtual desde cero -hasta ahora, todas las pruebas las he ido realizando con `vagrant provision --provision-with salt`, para comprobar que no se me ha pasado ninguna actualización por alto. Esta circunstancia me ha permitido comprobar de nuevo, cuantos paquetes RPM son necesarios para el funcionamiento del entorno salt en el minion (la máquina virtualizada y aprovisionada con Vagrant), y por tanto, de instalación previa a la ejecución del mismo.
+En concreto, con relación a la caja escogida de partida, es necesaria la instalación adicional de:
+
+1. python-psutil
+2. python-argparse
+3. python-lxml
+4. python-libnacl
+5. python-libvirt
+
+Salen otros warnings, de módulos no instalados, relacionados con la conexión con entornos EC2, o instalación de entornos Windows, que como no vamos a utilizar de inmediato, y no influencian en la ejecución final de Vagrant o Salt, simplemente los ignoro.
+
+
